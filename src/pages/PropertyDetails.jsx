@@ -30,9 +30,6 @@ function PropertyDetails() {
     const [guestError, setGuestError] = useState("");
     const [roomCounts, setRoomCounts] = useState({ large: 0, medium: 0, small: 0 });
     const [recommendedRoom, setRecommendedRoom] = useState("");
-    const [availableRoomInventory, setAvailableRoomInventory] = useState({ large: 5, medium: 6, small: 4 });
-
-
     const now = new Date();
     const today = [
         now.getFullYear(),
@@ -53,6 +50,13 @@ function PropertyDetails() {
     const property = properties.find(
         (item) => item.id === Number(id)
     );
+    const availableRoomInventory = property
+        ? {
+            large: property.roomInventory.large.available,
+            medium: property.roomInventory.medium.available,
+            small: property.roomInventory.small.available,
+        }
+        : { large: 5, medium: 6, small: 4 };
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -122,72 +126,22 @@ function PropertyDetails() {
             createdAt: new Date().toISOString(),
         };
         const existing = JSON.parse(localStorage.getItem("staysBookings") || "[]");
-
-        const confirmBooking = async () => {
-            try {
-                const response = await fetch("/api/bookings", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        bookingId,
-                        propertyId: property.id,
-                        checkIn: finalCheckIn,
-                        checkOut: finalCheckOut,
-                        adults: savedGuestCounts?.adults || 0,
-                        children: savedGuestCounts?.children || 0,
-                        rooms: bookingRooms,
-                        maintenanceCharge,
-                    }),
-                });
-                const result = await response.json();
-                if (!response.ok) {
-                    setBookingError(result.error || "The selected rooms are no longer available.");
-                    return;
-                }
-
-                const confirmedBooking = {
-                    ...booking,
-                    ...result.booking,
-                    location: property.location,
-                    image: property.image,
-                };
-                localStorage.setItem("staysBookings", JSON.stringify([confirmedBooking, ...existing]));
-                sessionStorage.removeItem("reservationDates");
-                sessionStorage.removeItem("reservationGuests");
-                sessionStorage.removeItem("reservationRooms");
-                sessionStorage.removeItem("reservationReturnTo");
-                sessionStorage.removeItem("reservationMaintenanceCharge");
-                navigate(`/booking-confirmation/${bookingId}`, { replace: true });
-            } catch (error) {
-                setBookingError(error.message || "The booking service is unavailable. Please keep this page open and try again.");
-            }
+        const confirmedBooking = {
+            ...booking,
+            accommodationSubtotal: subtotal,
+            finalTotal: subtotal + maintenanceCharge,
+            status: "confirmed",
+            location: property.location,
+            image: property.image,
         };
-
-        confirmBooking();
+        localStorage.setItem("staysBookings", JSON.stringify([confirmedBooking, ...existing]));
+        sessionStorage.removeItem("reservationDates");
+        sessionStorage.removeItem("reservationGuests");
+        sessionStorage.removeItem("reservationRooms");
+        sessionStorage.removeItem("reservationReturnTo");
+        sessionStorage.removeItem("reservationMaintenanceCharge");
+        navigate(`/booking-confirmation/${bookingId}`, { replace: true });
     }, [id, property, navigate]);
-
-    useEffect(() => {
-        if (!property) return;
-        if (!checkIn || !checkOut) {
-            return;
-        }
-        const controller = new AbortController();
-        fetch(`/api/availability/${property.id}?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`, { signal: controller.signal })
-            .then((response) => response.json())
-            .then((result) => {
-                if (result.available) setAvailableRoomInventory(result.available);
-            })
-            .catch((error) => {
-                if (error.name !== "AbortError") {
-                    setAvailableRoomInventory({
-                        large: property.roomInventory.large.available,
-                        medium: property.roomInventory.medium.available,
-                        small: property.roomInventory.small.available,
-                    });
-                }
-            });
-        return () => controller.abort();
-    }, [property, checkIn, checkOut]);
 
     if (!property) {
         return (
@@ -391,25 +345,6 @@ function PropertyDetails() {
         }
         if (guestCount > maximumGuests) {
             setGuestError(`This stay accommodates up to ${maximumGuests} guests`);
-            setGuestMenuOpen(true);
-            return;
-        }
-
-        try {
-            const availabilityResponse = await fetch(`/api/availability/${property.id}?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`);
-            const availability = await availabilityResponse.json();
-            if (!availabilityResponse.ok) throw new Error(availability.error || "Unable to check room availability.");
-
-            const unavailableRoom = ["large", "medium", "small"].find(
-                (type) => roomCounts[type] > availability.available[type],
-            );
-            if (unavailableRoom) {
-                setGuestError(`Only ${availability.available[unavailableRoom]} ${ROOM_TYPES[unavailableRoom].label}${availability.available[unavailableRoom] === 1 ? " is" : "s are"} available for these dates`);
-                setGuestMenuOpen(true);
-                return;
-            }
-        } catch (error) {
-            setGuestError(error.message || "Room availability service is unavailable.");
             setGuestMenuOpen(true);
             return;
         }
