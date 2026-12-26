@@ -28,3 +28,10 @@ If you are developing a production application, we recommend using TypeScript wi
    - Google Cloud Console: Authorized JavaScript origins
    - Supabase Auth: URL configuration / Redirect URLs
    - The Google OAuth client can remain a Web application client.
+
+## Google sign-in fallback
+
+The app includes the existing Google Web OAuth client ID as a build fallback. Set
+`VITE_GOOGLE_CLIENT_ID` in Vercel to override it, and add every deployed origin
+(for example `https://your-project.vercel.app`) to the OAuth client's Authorized
+JavaScript origins in Google Cloud Console.

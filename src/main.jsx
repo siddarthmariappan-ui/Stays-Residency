@@ -3,8 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import './index.css'
 import App from './App.jsx'
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+import { googleClientId } from './lib/googleAuth.js'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
