@@ -7,6 +7,7 @@ import AccountLogin from "./pages/AccountLogin.jsx";
 import BookingConfirmation from "./pages/BookingConfirmation.jsx";
 import BookingVerification from "./pages/BookingVerification.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
+import AiStayAssistant from "./components/AiStayAssistant.jsx";
 
 function App() {
     return (
@@ -22,6 +23,7 @@ function App() {
                 <Route path="/verify/:bookingId" element={<BookingVerification />} />
                 <Route path="/my-bookings" element={<MyBookings />} />
             </Routes>
+            <AiStayAssistant />
         </BrowserRouter>
     );
 }

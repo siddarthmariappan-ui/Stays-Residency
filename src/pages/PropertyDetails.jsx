@@ -12,6 +12,23 @@ const createBookingId = () => {
 function PropertyDetails() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const initialGuestCount = Math.max(
+        0,
+        Number.parseInt(new URLSearchParams(window.location.search).get("guests") || "0", 10) || 0,
+    );
+    const initialRoomCounts = (() => {
+        try {
+            const rooms = JSON.parse(new URLSearchParams(window.location.search).get("rooms") || "null");
+            if (!rooms) return { large: 0, medium: 0, small: 0 };
+            return {
+                large: Math.max(0, Number.parseInt(rooms.large || 0, 10) || 0),
+                medium: Math.max(0, Number.parseInt(rooms.medium || 0, 10) || 0),
+                small: Math.max(0, Number.parseInt(rooms.small || 0, 10) || 0),
+            };
+        } catch {
+            return { large: 0, medium: 0, small: 0 };
+        }
+    })();
     const bookingConfirmationStarted = useRef(false);
     const [saved, setSaved] = useState(false);
     const [checkIn, setCheckIn] = useState("");
@@ -24,11 +41,11 @@ function PropertyDetails() {
     const [bookingError, setBookingError] = useState("");
     const [maintenanceCharge, setMaintenanceCharge] = useState(0);
     const [guestCounts, setGuestCounts] = useState({
-        adults: 0,
+        adults: initialGuestCount,
         children: 0,
     });
     const [guestError, setGuestError] = useState("");
-    const [roomCounts, setRoomCounts] = useState({ large: 0, medium: 0, small: 0 });
+    const [roomCounts, setRoomCounts] = useState(initialRoomCounts);
     const [recommendedRoom, setRecommendedRoom] = useState("");
     const now = new Date();
     const today = [
